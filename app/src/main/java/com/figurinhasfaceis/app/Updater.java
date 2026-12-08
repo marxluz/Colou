@@ -10,7 +10,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -53,14 +52,15 @@ class Updater {
         h.setConnectTimeout(15000);
         h.setReadTimeout(30000);
         h.setRequestProperty("User-Agent", "FigurinhasFaceis-App");
-        h.setRequestProperty("Accept", "application/vnd.github+json");
         h.setInstanceFollowRedirects(true);
         return h;
     }
 
+    static final String BASE = "https://raw.githubusercontent.com/" + REPO + "/main/update/";
+
     /** Devolve a versão nova, ou null se já está na mais recente. */
     static Release check(Context c) throws Exception {
-        HttpURLConnection h = open("https://api.github.com/repos/" + REPO + "/releases/latest");
+        HttpURLConnection h = open(BASE + "version.json?t=" + System.currentTimeMillis());
         if (h.getResponseCode() == 404) return null;
         if (h.getResponseCode() != 200) throw new IOException("HTTP " + h.getResponseCode());
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
@@ -71,16 +71,12 @@ class Updater {
         }
         JSONObject j = new JSONObject(bo.toString("UTF-8"));
         Release r = new Release();
-        String tag = j.optString("tag_name", "v0").replaceAll("[^0-9]", "");
-        r.code = tag.isEmpty() ? 0 : Integer.parseInt(tag);
-        r.name = j.optString("name", "Versão " + r.code);
-        r.notes = j.optString("body", "");
-        JSONArray assets = j.optJSONArray("assets");
-        if (assets != null) for (int i = 0; i < assets.length(); i++) {
-            JSONObject a = assets.getJSONObject(i);
-            if (a.optString("name").endsWith(".apk")) r.url = a.optString("browser_download_url");
-        }
-        if (r.url == null || r.code <= currentCode(c)) return null;
+        r.code = j.optInt("versionCode", 0);
+        r.name = j.optString("versionName", String.valueOf(r.code));
+        r.notes = j.optString("notes", "");
+        String apk = j.optString("apk", "FigurinhasFaceis.apk");
+        r.url = apk.startsWith("http") ? apk : BASE + apk;
+        if (r.code <= currentCode(c)) return null;
         return r;
     }
 

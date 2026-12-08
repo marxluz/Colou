@@ -5,11 +5,11 @@ App Android para criar figurinhas do WhatsApp, normais e animadas, de um jeito f
 - Figurinha de foto: zoom e posição com os dedos, formatos (redonda, coração, estrela...), contorno, texto colorido, fundo e borracha.
 - Figurinha animada: foto com efeito (pulsar, balançar, girar, dançar...) ou trecho de vídeo/GIF.
 - Manda os pacotes direto pro WhatsApp.
-- Atualiza sozinho: o app procura versões novas nas *Releases* deste repositório.
+- Atualiza pelo próprio app: ele procura versões novas na pasta `update/` deste repositório.
 
 ## Baixar
 
-Pegue o arquivo `FigurinhasFaceis.apk` na versão mais nova em **Releases**.
+Baixe [`update/FigurinhasFaceis.apk`](update/FigurinhasFaceis.apk) e abra no celular.
 
 ## Compilar
 
@@ -20,4 +20,4 @@ gradle assembleDebug
 ```
 
 O app é assinado com uma chave que fica fora do repositório (`keystore/debug.keystore`).
-Para publicar uma atualização: aumente `versionCode` em `app/build.gradle` e crie uma release com a tag `v<versionCode>` e o APK anexado.
+Para publicar uma atualização: aumente `versionCode` em `app/build.gradle`, compile, troque `update/FigurinhasFaceis.apk` e coloque o mesmo número em `update/version.json`.
