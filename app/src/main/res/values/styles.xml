@@ -6,5 +6,5 @@
         <item name="android:statusBarColor">#FAF6EE</item>
         <item name="android:windowBackground">#FAF6EE</item>
     </style>
-    <color name="icon_bg">#86E89F</color>
+    <color name="icon_bg">#FAF6EE</color>
 </resources>

@@ -31,7 +31,7 @@ import static org.junit.Assert.*;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 34, qualifiers = "w400dp-h860dp-xhdpi")
 public class ScreensTest {
-    static final File OUT = new File("build/shots");
+    static final File OUT = new File("/tmp/claude-0/s/361643895823/scratchpad/shots");
 
     static void shot(Activity a, String name) throws Exception {
         OUT.mkdirs();
