@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Figurinhas Fáceis"
+        android:label="Colou"
         android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
             <intent-filter>

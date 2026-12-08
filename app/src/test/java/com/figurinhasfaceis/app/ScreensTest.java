@@ -95,19 +95,29 @@ public class ScreensTest {
             String pre = mode == 0 ? "2_editor_" : "3_animada_";
             shot(e, pre + "a");
             if (mode == 0) {
-                click(e, "Formato"); click(e, "❤️ Coração"); click(e, "Ajustar"); click(e, "⬛ Preencher tudo");
-                click(e, "Texto"); waitIdle();
-                shot(e, pre + "b_texto");
                 click(e, "Contorno"); waitIdle(); shot(e, pre + "c_contorno");
                 click(e, "Fundo"); waitIdle(); shot(e, pre + "d_fundo");
                 click(e, "Borracha"); waitIdle(); shot(e, pre + "e_borracha");
-                click(e, "Ajustar"); waitIdle(); shot(e, pre + "f_ajustar");
-                click(e, "Formato"); waitIdle(); shot(e, pre + "g_formato");
+                click(e, "Ajustar"); waitIdle(); click(e, "⬛ Preencher"); waitIdle(); shot(e, pre + "f_ajustar");
             }
-            click(e, mode == 0 ? "Salvar Figurinha" : "Salvar Figurinha Animada");
-            for (int k = 0; k < 40; k++) { Thread.sleep(50); ShadowLooper.idleMainLooper(); }
-            if (mode == 0) shot(e, "2_editor_h_salvo");
-            for (int k = 0; k < 300 && !e.isFinishing(); k++) { Thread.sleep(100); ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS); }
+            click(e, "Salvar figurinha");
+            // espera o salvamento (thread) terminar e a animação começar
+            for (int k = 0; k < 100; k++) {
+                Thread.sleep(50); ShadowLooper.idleMainLooper();
+                boolean has = false;
+                ViewGroup root = (ViewGroup) ((ViewGroup) e.getWindow().getDecorView().findViewById(android.R.id.content)).getChildAt(0);
+                for (int q = 0; q < root.getChildCount(); q++) if (root.getChildAt(q) instanceof StickerSlap) has = true;
+                if (has) break;
+            }
+            if (mode == 0) {
+                long[] at = {120, 330, 260, 300, 350, 500, 1000};
+                String[] nm = {"1", "2", "3", "4", "5", "6", "7"};
+                for (int q = 0; q < at.length; q++) {
+                    ShadowLooper.idleMainLooper(at[q], java.util.concurrent.TimeUnit.MILLISECONDS);
+                    shot(e, "6_colando_" + nm[q]);
+                }
+            }
+            for (int k = 0; k < 300 && !e.isFinishing(); k++) { Thread.sleep(20); ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS); }
             assertTrue("não terminou de salvar", e.isFinishing());
         }
         List<File> s = StickerStore.all(main, StickerStore.Kind.STATIC);

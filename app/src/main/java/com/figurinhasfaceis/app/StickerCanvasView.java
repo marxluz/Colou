@@ -27,6 +27,8 @@ class StickerCanvasView extends View {
     boolean eraser = false;
     int brush = 28;           // raio da borracha, em pixels da figurinha
     Listener listener;
+    boolean grid = false;     // true: papel quadriculado; false: xadrez (transparência)
+    private final Paint gridPaint = new Paint();
 
     private final Bitmap out = Bitmap.createBitmap(StickerMaker.SIZE, StickerMaker.SIZE, Bitmap.Config.ARGB_8888);
     private boolean dirty = true;
@@ -53,12 +55,14 @@ class StickerCanvasView extends View {
         cc.drawRect(cell, cell, cell * 2, cell * 2, g);
         checker.setShader(new BitmapShader(ch, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
         frame.setStyle(Paint.Style.STROKE);
-        frame.setColor(0x55128C7E);
+        frame.setColor(0x33141414);
+        gridPaint.setColor(0xFFEDE8DE);
+        gridPaint.setStrokeWidth(Math.max(1, Ui.dp(c, 1)));
         frame.setStrokeWidth(Ui.dp(c, 1.5f));
         frame.setPathEffect(new DashPathEffect(new float[]{Ui.dp(c, 6), Ui.dp(c, 5)}, 0));
         cursor.setStyle(Paint.Style.STROKE);
         cursor.setStrokeWidth(Ui.dp(c, 2));
-        cursor.setColor(0xFFFF4081);
+        cursor.setColor(0xFF141414);
     }
 
     void refresh() {
@@ -73,8 +77,17 @@ class StickerCanvasView extends View {
 
     @Override protected void onDraw(Canvas c) {
         float vs = getWidth();
-        float r = Ui.dp(getContext(), 12);
-        c.drawRoundRect(new RectF(0, 0, vs, vs), r, r, checker);
+        float r = Ui.dp(getContext(), 14);
+        if (grid) {
+            c.drawColor(Color.WHITE);
+            float step = vs / 16f;
+            for (int i = 1; i < 16; i++) {
+                c.drawLine(i * step, 0, i * step, vs, gridPaint);
+                c.drawLine(0, i * step, vs, i * step, gridPaint);
+            }
+        } else {
+            c.drawRoundRect(new RectF(0, 0, vs, vs), r, r, checker);
+        }
         if (src == null || st == null) return;
         if (dirty) {
             StickerMaker.compose(src, st, out);

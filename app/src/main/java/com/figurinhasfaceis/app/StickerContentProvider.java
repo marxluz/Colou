@@ -37,7 +37,7 @@ public class StickerContentProvider extends ContentProvider {
     }
 
     private void addPack(MatrixCursor c, StickerStore.Kind k, int i) {
-        c.addRow(new Object[]{StickerStore.packId(k, i), StickerStore.packName(k, i), "Figurinhas Fáceis",
+        c.addRow(new Object[]{StickerStore.packId(k, i), StickerStore.packName(k, i), "Colou",
                 StickerStore.trayName(getContext(), k, i), "", "", "", "", "", "",
                 String.valueOf(StickerStore.version(getContext())), 0,
                 k == StickerStore.Kind.ANIMATED ? 1 : 0});

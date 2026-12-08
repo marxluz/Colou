@@ -19,8 +19,8 @@ class StickerStore {
 
     /** Normais e animadas ficam em pacotes separados (regra do WhatsApp). */
     enum Kind {
-        STATIC("stickers", "pack", "Minhas Figurinhas"),
-        ANIMATED("animated", "anim", "Minhas Animadas");
+        STATIC("stickers", "pack", "Colou"),
+        ANIMATED("animated", "anim", "Colou Animadas");
         final String dir, prefix, name;
         Kind(String d, String p, String n) { dir = d; prefix = p; name = n; }
     }

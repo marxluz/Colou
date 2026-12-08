@@ -1,8 +1,8 @@
-# Figurinhas Fáceis
+# Colou
 
 App Android para criar figurinhas do WhatsApp, normais e animadas, de um jeito fácil.
 
-- Figurinha de foto: zoom e posição com os dedos, formatos (redonda, coração, estrela...), contorno, texto colorido, fundo e borracha.
+- Figurinha de foto: zoom e posição com os dedos, contorno, fundo e borracha.
 - Figurinha animada: foto com efeito (pulsar, balançar, girar, dançar...) ou trecho de vídeo/GIF.
 - Manda os pacotes direto pro WhatsApp.
 - Atualiza pelo próprio app: ele procura versões novas na pasta `update/` deste repositório.

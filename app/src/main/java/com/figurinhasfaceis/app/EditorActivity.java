@@ -71,54 +71,48 @@ public class EditorActivity extends Activity {
     private int tabIndex = 0;
 
     private void buildUi() {
-        getWindow().setStatusBarColor(Color.WHITE);
+        getWindow().setStatusBarColor(Ui.CREAM);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         rootFrame = new FrameLayout(this);
         LinearLayout root = Ui.column(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackgroundColor(Ui.CREAM);
         rootFrame.addView(root);
 
         // Barra de cima branca
         LinearLayout bar = Ui.row(this);
-        bar.setBackgroundColor(Color.WHITE);
-        bar.setElevation(Ui.dp(this, 2));
         bar.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
-        ImageView back = Ui.iconButton(this, R.drawable.ic_back, Ui.TEXT);
+        ImageView back = Ui.iconButton(this, R.drawable.ic_back, Ui.INK);
         back.setOnClickListener(v -> onBackPressed());
         bar.addView(back);
-        bar.addView(Ui.text(this, mode == MODE_STATIC ? "Editar Figurinha" : "Figurinha Animada", 19, 2, Ui.TEXT));
+        bar.addView(Ui.text(this, mode == MODE_STATIC ? "Editar figurinha" : "Figurinha animada", 19, 2, Ui.INK));
         bar.addView(Ui.spacer(this));
-        ImageView share = Ui.iconButton(this, R.drawable.ic_share, Ui.TEXT);
+        ImageView share = Ui.iconButton(this, R.drawable.ic_share, Ui.INK);
         share.setOnClickListener(v -> sharePreview());
         bar.addView(share);
-        ImageView more = Ui.iconButton(this, R.drawable.ic_more, Ui.TEXT);
+        ImageView more = Ui.iconButton(this, R.drawable.ic_more_circle, Ui.INK);
         more.setOnClickListener(this::moreMenu);
         bar.addView(more);
         root.addView(bar, Ui.matchWrap());
 
         // Cartão com a figurinha
         DisplayMetrics dm = getResources().getDisplayMetrics();
-        int size = Math.min(dm.widthPixels - Ui.dp(this, 56), (int) (dm.heightPixels * 0.40f));
-        LinearLayout card = Ui.column(this);
-        card.setBackground(Ui.stroked(this, Color.WHITE, Ui.BORDER, 18));
-        card.setElevation(Ui.dp(this, 3));
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), 0);
+        int size = Math.min(dm.widthPixels - Ui.dp(this, 48), (int) (dm.heightPixels * 0.42f));
+        FrameLayout card = new FrameLayout(this);
+        card.setPadding(Ui.dp(this, 3), Ui.dp(this, 3), Ui.dp(this, 3), Ui.dp(this, 3));
+        Ui.brutal(card, Color.WHITE, 18, 5);
         canvas = new StickerCanvasView(this);
         canvas.st = st;
-        card.addView(canvas, new LinearLayout.LayoutParams(size, size));
-        View line = new View(this);
-        line.setBackgroundColor(Ui.BORDER);
-        card.addView(line, Ui.margins(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1), this, -10, 10, -10, 0));
-        TextView hint = Ui.text(this, "👆 Mover com 1 dedo  •  ✌️ Zoom e girar com 2 dedos", 12, 0, Ui.MUTED);
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, Ui.dp(this, 9), 0, Ui.dp(this, 9));
-        card.addView(hint, Ui.matchWrap());
+        canvas.grid = mode == MODE_STATIC;
+        card.addView(canvas, new FrameLayout.LayoutParams(size, size));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cp.gravity = Gravity.CENTER_HORIZONTAL;
-        cp.setMargins(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+        cp.setMargins(0, Ui.dp(this, 6), 0, 0);
         root.addView(card, cp);
         Anim.popIn(card, 80);
+        TextView hint = Ui.text(this, "☝️ 1 dedo: mover  •  ✌️ 2 dedos: zoom e girar", 12, 1, 0xFF6B655B);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, Ui.dp(this, 8), 0, 0);
+        root.addView(hint, Ui.matchWrap());
 
         // Abas
         HorizontalScrollView hs = new HorizontalScrollView(this);
@@ -126,7 +120,7 @@ public class EditorActivity extends Activity {
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
         tabs = Ui.row(this);
-        tabs.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 6));
+        tabs.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 6));
         hs.addView(tabs);
         root.addView(hs, Ui.matchWrap());
 
@@ -138,11 +132,9 @@ public class EditorActivity extends Activity {
 
         // Botão salvar
         LinearLayout bottomBar = Ui.column(this);
-        bottomBar.setBackgroundColor(Color.WHITE);
-        bottomBar.setElevation(Ui.dp(this, 8));
-        bottomBar.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 12));
-        LinearLayout save = Ui.button(this, R.drawable.ic_check,
-                mode == MODE_STATIC ? "Salvar Figurinha" : "Salvar Figurinha Animada", null, Ui.SAVE);
+        bottomBar.setBackgroundColor(Ui.CREAM);
+        bottomBar.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 14));
+        LinearLayout save = Ui.button(this, R.drawable.ic_check, "Salvar figurinha", null, Ui.GREEN_POP);
         save.setOnClickListener(v -> save());
         bottomBar.addView(save, Ui.matchWrap());
         root.addView(bottomBar, Ui.matchWrap());
@@ -151,11 +143,10 @@ public class EditorActivity extends Activity {
         List<String> names = new ArrayList<>();
         List<Integer> icons = new ArrayList<>();
         if (mode == MODE_ANIM_PHOTO) { names.add(T_EFFECT); icons.add(R.drawable.ic_sparkle); }
+
         if (mode == MODE_ANIM_CLIP) { names.add(T_CLIP); icons.add(R.drawable.ic_movie); }
         names.add(T_ADJUST); icons.add(R.drawable.ic_edit);
-        names.add(T_SHAPE); icons.add(R.drawable.ic_crop);
         names.add(T_OUTLINE); icons.add(R.drawable.ic_circle);
-        names.add(T_TEXT); icons.add(R.drawable.ic_text);
         names.add(T_BG); icons.add(R.drawable.ic_drop);
         if (mode != MODE_ANIM_CLIP) { names.add(T_ERASER); icons.add(R.drawable.ic_eraser); }
         for (int i = 0; i < names.size(); i++) {
@@ -274,9 +265,7 @@ public class EditorActivity extends Activity {
             case T_EFFECT: effectPanel(); break;
             case T_CLIP: clipPanel(); break;
             case T_ADJUST: adjustPanel(); break;
-            case T_SHAPE: shapePanel(); break;
             case T_OUTLINE: outlinePanel(); break;
-            case T_TEXT: textPanel(); break;
             case T_BG: bgPanel(); break;
             case T_ERASER: eraserPanel(); break;
         }
@@ -286,7 +275,7 @@ public class EditorActivity extends Activity {
     // ---------- peças dos painéis ----------
 
     private TextView label(String s) {
-        TextView t = Ui.text(this, s, 15, 2, Ui.TEXT);
+        TextView t = Ui.text(this, s, 15, 2, Ui.INK);
         t.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 8));
         panel.addView(t);
         return t;
@@ -295,16 +284,16 @@ public class EditorActivity extends Activity {
     private TextView labelWithValue(String s, String value) {
         LinearLayout r = Ui.row(this);
         r.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 4));
-        r.addView(Ui.text(this, s, 15, 2, Ui.TEXT), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView v = Ui.text(this, value, 14, 1, Ui.TEAL);
+        r.addView(Ui.text(this, s, 15, 2, Ui.INK), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView v = Ui.text(this, value, 14, 2, Ui.INK);
         r.addView(v);
         panel.addView(r, Ui.matchWrap());
         return v;
     }
 
     private void note(String s) {
-        TextView t = Ui.text(this, s, 13, 0, Ui.MUTED);
-        t.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 4));
+        TextView t = Ui.text(this, s, 13, 0, 0xFF6B655B);
+        t.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
         panel.addView(t);
     }
 
@@ -412,7 +401,7 @@ public class EditorActivity extends Activity {
             g.setColor(color == 0 ? Color.WHITE : color);
         }
         g.setShape(GradientDrawable.OVAL);
-        g.setStroke(Ui.dp(this, sel ? 3 : 1), sel ? Ui.DARK : 0xFFCBD5D1);
+        g.setStroke(Ui.dp(this, sel ? 3.5f : 2f), Ui.INK);
         v.setBackground(g);
         v.setScaleX(sel ? 1.08f : 1f);
         v.setScaleY(sel ? 1.08f : 1f);
@@ -422,7 +411,7 @@ public class EditorActivity extends Activity {
     private void pickColor(int start, java.util.function.IntConsumer done) {
         LinearLayout l = Ui.column(this);
         l.setPadding(Ui.dp(this, 22), Ui.dp(this, 20), Ui.dp(this, 22), Ui.dp(this, 8));
-        l.addView(Ui.text(this, "Escolha a cor", 18, 2, Ui.TEXT));
+        l.addView(Ui.text(this, "Escolha a cor", 18, 2, Ui.INK));
         View prev = new View(this);
         GradientDrawable pg = Ui.round(start == 0 || start == 1 ? Color.RED : start, Ui.dp(this, 14));
         prev.setBackground(pg);
@@ -434,7 +423,7 @@ public class EditorActivity extends Activity {
         Runnable upd = () -> { out[0] = Color.HSVToColor(cur); pg.setColor(out[0]); };
         String[] labels = {"Cor", "Força da cor", "Claridade"};
         for (int k = 0; k < 3; k++) {
-            l.addView(Ui.text(this, labels[k], 14, 1, Ui.MUTED), Ui.margins(Ui.matchWrap(), this, 0, 8, 0, 0));
+            l.addView(Ui.text(this, labels[k], 14, 1, 0xFF6B655B), Ui.margins(Ui.matchWrap(), this, 0, 8, 0, 0));
             SeekBar sb = new SeekBar(this);
             Ui.tintSeek(sb);
             int kk = k;
@@ -477,7 +466,7 @@ public class EditorActivity extends Activity {
     // ---------- painéis ----------
 
     private void effectPanel() {
-        label("Escolha a animação:");
+        label("Escolha como ela vai se mexer:");
         String[] names = new String[Effects.NAMES.length - 1];
         System.arraycopy(Effects.NAMES, 1, names, 0, names.length);
         choiceGrid(names, st.effect - 1, 2, i -> st.effect = i + 1);
@@ -524,29 +513,12 @@ public class EditorActivity extends Activity {
     }
 
     private void adjustPanel() {
-        label("Tamanho e posição");
+        note("Arraste com 1 dedo para posicionar. Use 2 dedos para aumentar, diminuir e girar.");
         int w = canvas.src.getWidth(), h = canvas.src.getHeight();
-        toolRow(new String[]{"🖼️ Foto inteira", "⬛ Preencher tudo"}, new Runnable[]{
+        toolRow(new String[]{"🖼️ Inteira", "⬛ Preencher", "↻ Girar"}, new Runnable[]{
                 () -> StickerMaker.fit(st, w, h, rot),
-                () -> StickerMaker.fill(st, w, h, rot)});
-        toolRow(new String[]{"➖ Diminuir", "➕ Aumentar"}, new Runnable[]{
-                () -> st.m.postScale(0.9f, 0.9f, 256, 256),
-                () -> st.m.postScale(1.1f, 1.1f, 256, 256)});
-        toolRow(new String[]{"↺ Girar", "↻ Girar", "⇋ Espelhar"}, new Runnable[]{
-                () -> { st.m.postRotate(-90, 256, 256); rot -= 90; },
-                () -> { st.m.postRotate(90, 256, 256); rot += 90; },
-                () -> st.m.postScale(-1, 1, 256, 256)});
-        label("Mover um pouquinho");
-        toolRow(new String[]{"⬅️", "⬆️", "⬇️", "➡️"}, new Runnable[]{
-                () -> st.m.postTranslate(-12, 0), () -> st.m.postTranslate(0, -12),
-                () -> st.m.postTranslate(0, 12), () -> st.m.postTranslate(12, 0)});
-    }
-
-    private void shapePanel() {
-        label("Formato da figurinha");
-        choiceGrid(new String[]{"⬜ Normal", "⚪ Redonda", "▢ Cantos redondos", "❤️ Coração", "⭐ Estrela"},
-                st.shape, 2, i -> st.shape = i);
-        note("Dica: no Coração, Estrela ou Redonda, use \"Preencher tudo\" em Ajustar.");
+                () -> StickerMaker.fill(st, w, h, rot),
+                () -> { st.m.postRotate(90, 256, 256); rot += 90; }});
     }
 
     private void outlinePanel() {
@@ -556,30 +528,6 @@ public class EditorActivity extends Activity {
         slider(18, st.outlineSize - 2, p -> { st.outlineSize = p + 2; st.outline = true; val.setText(pct(p, 18)); });
         label("Cor do contorno");
         swatches(st.outlineColor, false, c -> { st.outlineColor = c; st.outline = true; });
-    }
-
-    private void textPanel() {
-        label("Texto na figurinha");
-        EditText et = new EditText(this);
-        et.setText(st.text);
-        et.setHint("Ex: Bom dia! 😍");
-        et.setTextSize(16);
-        et.setTextColor(Ui.TEXT);
-        et.setMaxLines(3);
-        et.setBackground(Ui.stroked(this, Color.WHITE, Ui.BORDER, 12));
-        et.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        et.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence c, int i, int j, int k) { }
-            public void onTextChanged(CharSequence c, int i, int j, int k) { }
-            public void afterTextChanged(Editable e) { st.text = e.toString(); canvas.refresh(); }
-        });
-        panel.addView(et, Ui.matchWrap());
-        label("Posição do texto");
-        segmented(new String[]{"⬆️ Em cima", "⬇️ Embaixo"}, st.textTop ? 0 : 1, i -> st.textTop = i == 0);
-        TextView val = labelWithValue("Tamanho da letra", pct(st.textSize - 30, 80));
-        slider(80, st.textSize - 30, p -> { st.textSize = p + 30; val.setText(pct(p, 80)); });
-        label("Cor do texto");
-        swatches(st.textColor, false, c -> st.textColor = c);
     }
 
     private void bgPanel() {
@@ -642,7 +590,8 @@ public class EditorActivity extends Activity {
                             pc -> runOnUiThread(() -> wait.set("Criando a animação... " + pc + "%")));
                 }
                 StickerStore.save(this, kind, data);
-                runOnUiThread(() -> { wait.dismiss(); celebrate(kind); });
+                Bitmap shown = StickerMaker.compose(src, st);
+                runOnUiThread(() -> { wait.dismiss(); celebrate(kind, shown); });
             } catch (Throwable e) {
                 runOnUiThread(() -> {
                     wait.dismiss();
@@ -654,44 +603,16 @@ public class EditorActivity extends Activity {
         }).start();
     }
 
-    /** Confete + selo de "pronto" e volta para o início. */
-    private void celebrate(StickerStore.Kind kind) {
-        FrameLayout overlay = new FrameLayout(this);
-        overlay.setBackgroundColor(0x66000000);
-        overlay.setClickable(true);
-        LinearLayout box = Ui.column(this);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setBackground(Ui.round(Color.WHITE, Ui.dp(this, 26)));
-        box.setPadding(Ui.dp(this, 30), Ui.dp(this, 26), Ui.dp(this, 30), Ui.dp(this, 24));
-        FrameLayout circle = new FrameLayout(this);
-        GradientDrawable cg = new GradientDrawable();
-        cg.setShape(GradientDrawable.OVAL);
-        cg.setColor(Ui.SAVE);
-        circle.setBackground(cg);
-        ImageView ok = Ui.iconView(this, R.drawable.ic_check, Color.WHITE, 44);
-        FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
-        op.gravity = Gravity.CENTER;
-        circle.addView(ok, op);
-        box.addView(circle, new LinearLayout.LayoutParams(Ui.dp(this, 78), Ui.dp(this, 78)));
-        TextView t = Ui.text(this, "Figurinha salva!", 20, 2, Ui.TEXT);
-        box.addView(t, Ui.margins(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), this, 0, 14, 0, 0));
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.gravity = Gravity.CENTER;
-        overlay.addView(box, bp);
-        rootFrame.addView(overlay, rootFrame.getChildCount() - 1,
-                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        overlay.setAlpha(0f);
-        overlay.animate().alpha(1f).setDuration(200).start();
-        Anim.popIn(box, 60);
-        ok.setScaleX(0f);
-        ok.setScaleY(0f);
-        ok.animate().scaleX(1f).scaleY(1f).setStartDelay(300).setDuration(420)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(3f)).start();
-        confetti.post(() -> confetti.burst(confetti.getWidth() / 2f, confetti.getHeight() / 2f, 140));
-        rootFrame.postDelayed(() -> {
+    /** A figurinha "cola" na tela e volta para o início. */
+    private void celebrate(StickerStore.Kind kind, Bitmap shown) {
+        StickerSlap slap = new StickerSlap(this, shown, () -> {
             setResult(RESULT_OK, new Intent().putExtra(RESULT_KIND, kind.name()));
             finish();
-        }, 1500);
+        });
+        slap.setClickable(true);
+        rootFrame.addView(slap, rootFrame.getChildCount() - 1,
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        rootFrame.postDelayed(() -> confetti.burst(confetti.getWidth() / 2f, confetti.getHeight() * 0.62f, 90), 1250);
     }
 
     @Override protected void onDestroy() {

@@ -31,6 +31,15 @@ class Ui {
     static final int TEXT = 0xFF1B2421;
     static final int MUTED = 0xFF6B7672;
 
+    // Estilo "Colou": creme, contorno preto grosso e sombra dura
+    static final int INK = 0xFF141414;
+    static final int CREAM = 0xFFFAF6EE;
+    static final int CYAN = 0xFF7FE3F2;
+    static final int GREEN_POP = 0xFF3DDC78;
+    static final int BEIGE = 0xFFF3EAD9;
+    static final int LAVENDER = 0xFFDCD6F7;
+    static final int YELLOW = 0xFFFFE066;
+
     static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     static final Typeface BOLD = Typeface.create("sans-serif", Typeface.BOLD);
 
@@ -57,6 +66,36 @@ class Ui {
         return g;
     }
 
+    static final int SHADOW_DP = 4;
+
+    /** Fundo "adesivo": cor + contorno preto + sombra preta deslocada. */
+    static android.graphics.drawable.LayerDrawable brutalBg(Context c, Drawable face, float radiusDp, int shadowDp) {
+        GradientDrawable sh = round(INK, dp(c, radiusDp));
+        if (face instanceof GradientDrawable) {
+            ((GradientDrawable) face).setCornerRadius(dp(c, radiusDp));
+            ((GradientDrawable) face).setStroke(dp(c, 2.5f), INK);
+        }
+        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new Drawable[]{sh, face});
+        int s = dp(c, shadowDp);
+        ld.setLayerInset(0, s, s, 0, 0);
+        ld.setLayerInset(1, 0, 0, s, s);
+        return ld;
+    }
+
+    static void brutal(View v, int color, float radiusDp, int shadowDp) {
+        brutal(v, round(color, 0), radiusDp, shadowDp);
+    }
+
+    static void brutal(View v, Drawable face, float radiusDp, int shadowDp) {
+        Context c = v.getContext();
+        Object old = v.getTag(R.id.brutal_shadow);
+        int prev = old instanceof Integer ? (Integer) old : 0;
+        int s = dp(c, shadowDp);
+        v.setBackground(brutalBg(c, face, radiusDp, shadowDp));
+        v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight() - prev + s, v.getPaddingBottom() - prev + s);
+        v.setTag(R.id.brutal_shadow, s);
+    }
+
     static LinearLayout.LayoutParams matchWrap() {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
@@ -77,7 +116,7 @@ class Ui {
     static ImageView iconView(Context c, int res, int color, int sizeDp) {
         ImageView iv = new ImageView(c);
         iv.setImageResource(res);
-        iv.setImageTintList(ColorStateList.valueOf(color));
+        if (color != 0) iv.setImageTintList(ColorStateList.valueOf(color));
         iv.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
         return iv;
     }
@@ -110,24 +149,23 @@ class Ui {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
-        col.setBackground(round(color, dp(c, 16)));
-        col.setPadding(dp(c, 16), dp(c, sub == null ? 15 : 11), dp(c, 16), dp(c, sub == null ? 15 : 10));
+        col.setPadding(dp(c, 16), dp(c, sub == null ? 14 : 10), dp(c, 16), dp(c, sub == null ? 14 : 9));
+        brutal(col, color, 16, SHADOW_DP);
         col.setClickable(true);
-        col.setElevation(dp(c, 3));
         LinearLayout row = row(c);
         row.setGravity(Gravity.CENTER);
         if (iconRes != 0) {
-            ImageView iv = iconView(c, iconRes, Color.WHITE, 22);
+            ImageView iv = iconView(c, iconRes, INK, 22);
             LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) iv.getLayoutParams();
             p.rightMargin = dp(c, 10);
             row.addView(iv, p);
         }
-        TextView t = text(c, title, 17, 1, Color.WHITE);
+        TextView t = text(c, title, 17, 2, INK);
         t.setTag("title");
         row.addView(t);
         col.addView(row);
         if (sub != null) {
-            TextView s = text(c, sub, 12, 0, 0xDDFFFFFF);
+            TextView s = text(c, sub, 12, 1, 0xCC141414);
             s.setTag("sub");
             s.setGravity(Gravity.CENTER);
             col.addView(s);
@@ -151,11 +189,12 @@ class Ui {
 
     static void setChipSelected(TextView t, boolean sel) {
         Context c = t.getContext();
-        t.setBackground(sel ? round(DARK, dp(c, 22)) : stroked(c, Color.WHITE, BORDER, 22));
-        t.setTextColor(sel ? Color.WHITE : TEXT);
+        brutal(t, sel ? BEIGE : Color.WHITE, 14, sel ? 1 : 3);
+        t.setTextColor(INK);
+        t.setTypeface(sel ? BOLD : MEDIUM);
         Object tag = t.getTag();
         if (tag instanceof Integer && (Integer) tag != 0)
-            t.setCompoundDrawables(icon(c, (Integer) tag, sel ? Color.WHITE : TEAL, 18), null, null, null);
+            t.setCompoundDrawables(icon(c, (Integer) tag, INK, 17), null, null, null);
     }
 
     /** Opção de grade (efeitos, formatos): retângulo com borda. */
@@ -171,14 +210,15 @@ class Ui {
 
     static void setOptionSelected(TextView t, boolean sel) {
         Context c = t.getContext();
-        t.setBackground(sel ? round(TEAL, dp(c, 12)) : stroked(c, Color.WHITE, BORDER, 12));
-        t.setTextColor(sel ? Color.WHITE : TEXT);
+        brutal(t, sel ? CYAN : Color.WHITE, 12, sel ? 1 : 3);
+        t.setTextColor(INK);
+        t.setTypeface(sel ? BOLD : MEDIUM);
     }
 
     static void tintSeek(SeekBar sb) {
-        sb.setProgressTintList(ColorStateList.valueOf(TEAL));
-        sb.setThumbTintList(ColorStateList.valueOf(TEAL));
-        sb.setProgressBackgroundTintList(ColorStateList.valueOf(0xFFCBD5D1));
+        sb.setProgressTintList(ColorStateList.valueOf(INK));
+        sb.setThumbTintList(ColorStateList.valueOf(INK));
+        sb.setProgressBackgroundTintList(ColorStateList.valueOf(0xFFBDB6A8));
     }
 
     static LinearLayout row(Context c) {
@@ -222,14 +262,14 @@ class Ui {
             int p = dp(a, 22);
             l.setPadding(p, p, p, p);
             ProgressBar pb = new ProgressBar(a);
-            pb.setIndeterminateTintList(ColorStateList.valueOf(TEAL));
+            pb.setIndeterminateTintList(ColorStateList.valueOf(INK));
             l.addView(pb);
             msg = text(a, text, 16, 0, TEXT);
             msg.setPadding(dp(a, 16), 0, 0, 0);
             l.addView(msg);
             dialog = new AlertDialog.Builder(a).setView(l).setCancelable(false).create();
             if (dialog.getWindow() != null)
-                dialog.getWindow().setBackgroundDrawable(round(Color.WHITE, dp(a, 20)));
+                dialog.getWindow().setBackgroundDrawable(dialogBg(a));
             dialog.show();
         }
 
@@ -237,9 +277,15 @@ class Ui {
         void dismiss() { try { dialog.dismiss(); } catch (Exception ignored) { } }
     }
 
+    static Drawable dialogBg(Context c) {
+        android.graphics.drawable.InsetDrawable in = new android.graphics.drawable.InsetDrawable(
+                brutalBg(c, round(CREAM, 0), 22, 5), dp(c, 18));
+        return in;
+    }
+
     static void alert(Activity a, String title, String msg) {
         AlertDialog d = new AlertDialog.Builder(a).setTitle(title).setMessage(msg).setPositiveButton("OK", null).create();
-        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(round(Color.WHITE, dp(a, 20)));
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(dialogBg(a));
         d.show();
     }
 
@@ -249,7 +295,7 @@ class Ui {
 
     static AlertDialog show(AlertDialog.Builder b) {
         AlertDialog d = b.create();
-        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(round(Color.WHITE, dp(b.getContext(), 20)));
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(dialogBg(b.getContext()));
         d.show();
         return d;
     }

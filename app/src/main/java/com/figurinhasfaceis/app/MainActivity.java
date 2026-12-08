@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
@@ -24,7 +23,6 @@ import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -51,122 +49,128 @@ public class MainActivity extends Activity {
     private boolean animateGrid = true;
     private Updater.Release release;
 
+    private ImageView bell;
+    private View bellDot;
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(Ui.DARK);
+        getWindow().setStatusBarColor(Ui.CREAM);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackgroundColor(Ui.CREAM);
         LinearLayout page = Ui.column(this);
         root.addView(page);
 
-        // Cabeçalho verde
-        LinearLayout header = Ui.column(this);
-        header.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Ui.DARK, 0xFF16907A}));
-        header.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 40));
-        LinearLayout top = Ui.row(this);
-        top.addView(Ui.spacer(this));
-        ImageView gear = Ui.iconButton(this, R.drawable.ic_settings, Color.WHITE);
-        gear.setOnClickListener(v -> settings());
-        top.addView(gear);
-        header.addView(top);
-        TextView title = Ui.text(this, "Figurinhas Fáceis", 26, 2, Color.WHITE);
-        header.addView(title);
-        TextView sub = Ui.text(this, "Crie figurinhas para WhatsApp em segundos ✨", 14, 0, 0xE6FFFFFF);
-        sub.setPadding(0, Ui.dp(this, 4), 0, 0);
-        header.addView(sub);
+        // Cabeçalho: nome + sininho de novidades
+        LinearLayout header = Ui.row(this);
+        header.setPadding(Ui.dp(this, 20), Ui.dp(this, 18), Ui.dp(this, 10), Ui.dp(this, 4));
+        LinearLayout titles = Ui.column(this);
+        TextView title = Ui.text(this, "Colou", 32, 2, Ui.INK);
+        titles.addView(title);
+        TextView sub = Ui.text(this, "Suas figurinhas vivas ✨", 14, 1, 0xFF6B655B);
+        titles.addView(sub);
+        header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        FrameLayout bellBox = new FrameLayout(this);
+        bell = Ui.iconButton(this, R.drawable.ic_bell, Ui.INK);
+        bell.setOnClickListener(v -> settings());
+        bellBox.addView(bell);
+        bellDot = new View(this);
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setColor(0xFF2EC4D6);
+        dot.setStroke(Ui.dp(this, 1.5f), Ui.INK);
+        bellDot.setBackground(dot);
+        bellDot.setVisibility(View.GONE);
+        FrameLayout.LayoutParams dp = new FrameLayout.LayoutParams(Ui.dp(this, 11), Ui.dp(this, 11));
+        dp.gravity = Gravity.TOP | Gravity.END;
+        dp.setMargins(0, Ui.dp(this, 9), Ui.dp(this, 9), 0);
+        bellBox.addView(bellDot, dp);
+        header.addView(bellBox);
         page.addView(header, Ui.matchWrap());
-
-        // "Folha" clara que sobe por cima do cabeçalho
-        LinearLayout sheet = Ui.column(this);
-        GradientDrawable sbg = new GradientDrawable();
-        sbg.setColor(Ui.BG);
-        float r = Ui.dp(this, 26);
-        sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        sheet.setBackground(sbg);
-        LinearLayout.LayoutParams shp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
-        shp.topMargin = -Ui.dp(this, 24);
-        page.addView(sheet, shp);
 
         // Aviso de atualização (escondido até ter uma)
         updateBanner = Ui.row(this);
         updateBanner.setVisibility(View.GONE);
-        sheet.addView(updateBanner, Ui.margins(Ui.matchWrap(), this, 16, 16, 16, 0));
+        page.addView(updateBanner, Ui.margins(Ui.matchWrap(), this, 16, 10, 16, 0));
 
         // Cartões de criar
         LinearLayout cards = Ui.row(this);
-        View c1 = card(R.drawable.ic_image, "Criar Figurinha", "A partir de foto ou galeria", 0xFF0F7A66, 0xFF22A98A);
+        View c1 = card(R.drawable.ic_image_outline, "Figurinha", "De uma foto ou galeria", 0xFF86E89F, 0xFFB9F3CB);
         c1.setOnClickListener(v -> pick("image/*", REQ_PHOTO));
-        View c2 = card(R.drawable.ic_sparkle, "Animada", "Foto, vídeo ou GIF", Ui.PINK, Ui.ORANGE);
+        View c2 = card(R.drawable.ic_sparkle, "Animada", "Foto, vídeo ou GIF", 0xFFC7A4FF, 0xFFFF8FCB);
         c2.setOnClickListener(v -> chooseAnimated());
         Ui.addWeighted(cards, c1, 12);
         Ui.addWeighted(cards, c2, 0);
-        sheet.addView(cards, Ui.margins(Ui.matchWrap(), this, 16, 18, 16, 0));
+        page.addView(cards, Ui.margins(Ui.matchWrap(), this, 16, 14, 16, 0));
 
         // Abas Normais / Animadas
         seg = new Segmented(this, new String[]{"Normais (0)", "Animadas (0)"},
-                new int[]{R.drawable.ic_check, R.drawable.ic_sparkle}, 0);
+                new int[]{R.drawable.ic_check_circle, R.drawable.ic_sparkle}, 0, Ui.CYAN);
         seg.setOnPick(i -> {
             tab = i == 0 ? StickerStore.Kind.STATIC : StickerStore.Kind.ANIMATED;
             animateGrid = true;
             refresh();
         });
-        sheet.addView(seg, Ui.margins(Ui.matchWrap(), this, 16, 16, 16, 4));
+        page.addView(seg, Ui.margins(Ui.matchWrap(), this, 16, 14, 16, 2));
 
         // Grade de figurinhas + estado vazio
         FrameLayout gridBox = new FrameLayout(this);
         grid = new GridView(this);
-        grid.setNumColumns(3);
-        grid.setVerticalSpacing(Ui.dp(this, 10));
-        grid.setHorizontalSpacing(Ui.dp(this, 10));
-        grid.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10));
+        grid.setNumColumns(2);
+        grid.setVerticalSpacing(Ui.dp(this, 12));
+        grid.setHorizontalSpacing(Ui.dp(this, 12));
+        grid.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
         grid.setClipToPadding(false);
+        grid.setVerticalScrollBarEnabled(false);
         grid.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         adapter = new GridAdapter();
         grid.setAdapter(adapter);
-        grid.setOnItemClickListener((p, v, pos, id) -> preview(items.get(pos)));
-        grid.setOnItemLongClickListener((p, v, pos, id) -> { confirmDelete(items.get(pos), v); return true; });
+        grid.setOnItemClickListener((p, v, pos, id) -> {
+            if (pos >= items.size()) createForTab(); else preview(items.get(pos));
+        });
+        grid.setOnItemLongClickListener((p, v, pos, id) -> {
+            if (pos < items.size()) confirmDelete(items.get(pos), v);
+            return true;
+        });
         gridBox.addView(grid);
         empty = emptyState();
         gridBox.addView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        sheet.addView(gridBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        page.addView(gridBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        // Rodapé (progresso ou botão do WhatsApp)
+        // Rodapé
         bottom = new FrameLayout(this);
-        sheet.addView(bottom, Ui.margins(Ui.matchWrap(), this, 16, 6, 16, 16));
+        bottom.setBackgroundColor(Ui.CREAM);
+        bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 16));
+        page.addView(bottom, Ui.matchWrap());
 
         confetti = new Confetti(this);
         root.addView(confetti, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
-        Anim.rise(title, 60, 16);
-        Anim.rise(sub, 140, 16);
-        Anim.popIn(c1, 200);
-        Anim.popIn(c2, 290);
-        Anim.rise(seg, 380, 20);
+        Anim.rise(title, 40, 14);
+        Anim.rise(sub, 110, 14);
+        Anim.popIn(c1, 180);
+        Anim.popIn(c2, 270);
+        Anim.rise(seg, 360, 18);
+    }
+
+    private void createForTab() {
+        if (tab == StickerStore.Kind.STATIC) pick("image/*", REQ_PHOTO); else chooseAnimated();
     }
 
     private View card(int icon, String title, String subtitle, int c1, int c2) {
         LinearLayout c = Ui.column(this);
-        GradientDrawable g = Ui.gradient(c1, c2, Ui.dp(this, 20));
-        g.setStroke(Ui.dp(this, 2), 0x33FFFFFF);
-        c.setBackground(g);
-        c.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 16));
-        c.setElevation(Ui.dp(this, 6));
+        c.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14));
+        Ui.brutal(c, new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{c1, c2}), 18, 5);
         c.setClickable(true);
-        FrameLayout box = new FrameLayout(this);
-        box.setBackground(Ui.round(0x33FFFFFF, Ui.dp(this, 12)));
-        ImageView iv = Ui.iconView(this, icon, Color.WHITE, 24);
-        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24));
-        ip.gravity = Gravity.CENTER;
-        box.addView(iv, ip);
-        c.addView(box, new LinearLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 42)));
-        TextView t = Ui.text(this, title, 16, 2, Color.WHITE);
-        t.setCompoundDrawables(Ui.icon(this, R.drawable.ic_add, Color.WHITE, 18), null, null, null);
-        t.setCompoundDrawablePadding(Ui.dp(this, 4));
-        t.setPadding(0, Ui.dp(this, 14), 0, 0);
+        c.addView(Ui.iconView(this, icon, Ui.INK, 34));
+        TextView t = Ui.text(this, title, 18, 2, Ui.INK);
+        t.setCompoundDrawables(Ui.icon(this, R.drawable.ic_add, Ui.INK, 19), null, null, null);
+        t.setCompoundDrawablePadding(Ui.dp(this, 3));
+        t.setPadding(0, Ui.dp(this, 16), 0, 0);
         t.setSingleLine(true);
         c.addView(t);
-        TextView s = Ui.text(this, subtitle, 12, 0, 0xE6FFFFFF);
+        TextView s = Ui.text(this, subtitle, 12, 1, 0xCC141414);
         s.setPadding(Ui.dp(this, 2), Ui.dp(this, 2), 0, 0);
         c.addView(s);
         Anim.press(c);
@@ -178,12 +182,12 @@ public class MainActivity extends Activity {
         l.setGravity(Gravity.CENTER);
         l.setPadding(Ui.dp(this, 32), 0, Ui.dp(this, 32), Ui.dp(this, 20));
         EmptyArt art = new EmptyArt(this);
-        l.addView(art, new LinearLayout.LayoutParams(Ui.dp(this, 170), Ui.dp(this, 140)));
-        TextView t = Ui.text(this, "Sua coleção está vazia", 19, 2, Ui.TEXT);
+        l.addView(art, new LinearLayout.LayoutParams(Ui.dp(this, 190), Ui.dp(this, 150)));
+        TextView t = Ui.text(this, "Nenhuma figurinha ainda", 19, 2, Ui.INK);
         t.setGravity(Gravity.CENTER);
         t.setTag("emptyTitle");
         l.addView(t, Ui.margins(Ui.matchWrap(), this, 0, 8, 0, 6));
-        TextView s = Ui.text(this, "Toque em um dos botões acima para criar sua primeira figurinha!", 14, 0, Ui.MUTED);
+        TextView s = Ui.text(this, "Toque em um cartão acima para criar a primeira! 👆", 14, 0, 0xFF6B655B);
         s.setGravity(Gravity.CENTER);
         l.addView(s, Ui.matchWrap());
         return l;
@@ -212,7 +216,7 @@ public class MainActivity extends Activity {
         empty.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
         if (n == 0) {
             ((TextView) empty.findViewWithTag("emptyTitle")).setText(
-                    tab == StickerStore.Kind.STATIC ? "Sua coleção está vazia" : "Nenhuma animada ainda");
+                    tab == StickerStore.Kind.STATIC ? "Nenhuma figurinha ainda" : "Nenhuma animada ainda");
             if (wasHidden) Anim.rise(empty, 0, 24);
         }
         buildBottom(n);
@@ -220,61 +224,52 @@ public class MainActivity extends Activity {
 
     private void buildBottom(int n) {
         bottom.removeAllViews();
-        String what = tab == StickerStore.Kind.STATIC ? "normais" : "animadas";
+        LinearLayout btn;
         if (n < StickerStore.MIN_PACK) {
-            LinearLayout card = Ui.row(this);
-            card.setBackground(Ui.stroked(this, Color.WHITE, Ui.BORDER, 16));
-            card.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-            card.setElevation(Ui.dp(this, 2));
-            FrameLayout ic = new FrameLayout(this);
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(Ui.WA);
-            ic.setBackground(circle);
-            ImageView wa = Ui.iconView(this, R.drawable.ic_whatsapp, Color.WHITE, 22);
-            FrameLayout.LayoutParams wp = new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22));
-            wp.gravity = Gravity.CENTER;
-            ic.addView(wa, wp);
-            card.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
-            LinearLayout col = Ui.column(this);
-            col.setPadding(Ui.dp(this, 12), 0, 0, 0);
             int falta = StickerStore.MIN_PACK - n;
-            col.addView(Ui.text(this, "Faça mais " + falta + (falta == 1 ? " figurinha " : " figurinhas ")
-                    + "para enviar ao WhatsApp", 14, 1, Ui.TEXT));
-            ProgressBar pb = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-            pb.setMax(StickerStore.MIN_PACK * 100);
-            pb.setProgressTintList(ColorStateList.valueOf(Ui.TEAL));
-            pb.setProgressBackgroundTintList(ColorStateList.valueOf(Ui.SEG_BG));
-            col.addView(pb, Ui.margins(Ui.matchWrap(), this, 0, 6, 0, 0));
-            card.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            card.setOnClickListener(v -> Anim.shake(card));
-            bottom.addView(card);
-            android.animation.ObjectAnimator.ofInt(pb, "progress", 0, Math.max(8, n * 100)).setDuration(900).start();
+            btn = Ui.button(this, 0, "Faça mais " + falta + " para mandar pro WhatsApp", null, Ui.LAVENDER);
+            btn.setOnClickListener(v -> Anim.shake(v));
         } else {
-            LinearLayout btn = Ui.button(this, R.drawable.ic_whatsapp, "Adicionar ao WhatsApp",
-                    "(" + n + " figurinhas " + what + ")", Ui.WA);
+            btn = Ui.button(this, R.drawable.ic_whatsapp, "Adicionar ao WhatsApp (" + n + ")", null, Ui.GREEN_POP);
             btn.setOnClickListener(v -> addToWhatsApp());
-            bottom.addView(btn);
-            Anim.rise(btn, 0, 20);
         }
+        bottom.addView(btn);
+        Anim.rise(btn, 0, 16);
     }
 
     private class GridAdapter extends BaseAdapter {
-        public int getCount() { return items.size(); }
-        public Object getItem(int i) { return items.get(i); }
+        public int getCount() { return items.isEmpty() ? 0 : items.size() + 1; }
+        public Object getItem(int i) { return i < items.size() ? items.get(i) : null; }
         public long getItemId(int i) { return i; }
+        public int getViewTypeCount() { return 2; }
+        public int getItemViewType(int i) { return i < items.size() ? 0 : 1; }
 
         public View getView(int i, View cv, ViewGroup parent) {
-            ImageView iv = cv instanceof ImageView ? (ImageView) cv : new ImageView(MainActivity.this);
             int w = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
-            int s = w > 0 ? (w - Ui.dp(MainActivity.this, 20)) / 3 : Ui.dp(MainActivity.this, 100);
+            int s = w > 0 ? (w - Ui.dp(MainActivity.this, 12)) / 2 : Ui.dp(MainActivity.this, 150);
+            if (i >= items.size()) {
+                TextView t = cv instanceof TextView ? (TextView) cv : Ui.text(MainActivity.this, "Criar", 17, 2, Ui.INK);
+                t.setGravity(Gravity.CENTER);
+                android.text.SpannableString sp = new android.text.SpannableString("\u00A0 Criar");
+                int align = Build.VERSION.SDK_INT >= 29 ? android.text.style.DynamicDrawableSpan.ALIGN_CENTER
+                        : android.text.style.DynamicDrawableSpan.ALIGN_BASELINE;
+                sp.setSpan(new android.text.style.ImageSpan(Ui.icon(MainActivity.this, R.drawable.ic_add, Ui.INK, 20), align),
+                        0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                t.setText(sp);
+                t.setLayoutParams(new AbsListView.LayoutParams(s, s));
+                t.setPadding(0, 0, 0, 0);
+                Ui.brutal(t, Ui.CREAM, 16, 4);
+                if (animateGrid && cv == null) Anim.popIn(t, 45L * i);
+                animateGrid = false;
+                return t;
+            }
+            ImageView iv = cv instanceof ImageView ? (ImageView) cv : new ImageView(MainActivity.this);
             iv.setLayoutParams(new AbsListView.LayoutParams(s, s));
-            iv.setBackground(Ui.stroked(MainActivity.this, Color.WHITE, Ui.BORDER, 16));
-            int p = Ui.dp(MainActivity.this, 8);
+            int p = Ui.dp(MainActivity.this, 12);
             iv.setPadding(p, p, p, p);
+            Ui.brutal(iv, Color.WHITE, 16, 4);
             iv.setImageDrawable(drawable(items.get(i)));
-            if (animateGrid && cv == null) Anim.popIn(iv, 40L * i);
-            if (i == items.size() - 1) animateGrid = false;
+            if (animateGrid && cv == null) Anim.popIn(iv, 45L * i);
             return iv;
         }
     }
@@ -316,8 +311,8 @@ public class MainActivity extends Activity {
         l.addView(big, new LinearLayout.LayoutParams(Ui.dp(this, 230), Ui.dp(this, 230)));
         Anim.popIn(big, 60);
         LinearLayout row = Ui.row(this);
-        LinearLayout share = Ui.button(this, R.drawable.ic_share, "Enviar", null, Ui.TEAL);
-        LinearLayout del = Ui.button(this, R.drawable.ic_delete, "Apagar", null, 0xFFE5484D);
+        LinearLayout share = Ui.button(this, R.drawable.ic_share, "Enviar", null, Ui.CYAN);
+        LinearLayout del = Ui.button(this, R.drawable.ic_delete, "Apagar", null, 0xFFFF8A8A);
         Ui.addWeighted(row, share, 10);
         Ui.addWeighted(row, del, 0);
         l.addView(row, Ui.margins(Ui.matchWrap(), this, 0, 18, 0, 0));
@@ -358,9 +353,9 @@ public class MainActivity extends Activity {
     private void chooseAnimated() {
         LinearLayout l = Ui.column(this);
         l.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 12));
-        l.addView(Ui.text(this, "Figurinha animada de...", 19, 2, Ui.TEXT));
-        LinearLayout a = Ui.button(this, R.drawable.ic_image, "Foto com efeito", "pulsar, balançar, girar, dançar...", Ui.PINK);
-        LinearLayout b = Ui.button(this, R.drawable.ic_movie, "Vídeo ou GIF", "escolha um trecho de até 6 segundos", Ui.ORANGE);
+        l.addView(Ui.text(this, "Figurinha animada de...", 19, 2, Ui.INK));
+        LinearLayout a = Ui.button(this, R.drawable.ic_image_outline, "Foto com efeito", "pulsar, balançar, girar, dançar...", 0xFFFFB3D9);
+        LinearLayout b = Ui.button(this, R.drawable.ic_movie, "Vídeo ou GIF", "escolha um trecho de até 6 segundos", Ui.YELLOW);
         l.addView(a, Ui.margins(Ui.matchWrap(), this, 0, 16, 0, 10));
         l.addView(b, Ui.matchWrap());
         Anim.rise(a, 80, 16);
@@ -446,13 +441,14 @@ public class MainActivity extends Activity {
     private void settings() {
         LinearLayout l = Ui.column(this);
         l.setPadding(Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 16));
-        l.addView(Ui.text(this, "Figurinhas Fáceis", 20, 2, Ui.TEXT));
+        l.addView(Ui.text(this, "Colou", 22, 2, Ui.INK));
         l.addView(Ui.text(this, "Você está na versão " + Updater.currentName(this), 15, 0, Ui.MUTED),
                 Ui.margins(Ui.matchWrap(), this, 0, 4, 0, 18));
-        LinearLayout b = Ui.button(this, R.drawable.ic_download, "Procurar atualização", null, Ui.TEAL);
+        LinearLayout b = Ui.button(this, R.drawable.ic_download,
+                release != null ? "Atualizar agora" : "Procurar atualização", null, release != null ? Ui.YELLOW : Ui.CYAN);
         l.addView(b, Ui.matchWrap());
         AlertDialog d = Ui.show(Ui.dialog(this).setView(l));
-        b.setOnClickListener(v -> { d.dismiss(); checkUpdate(true); });
+        b.setOnClickListener(v -> { d.dismiss(); if (release != null) doUpdate(); else checkUpdate(true); });
     }
 
     private void checkUpdate(boolean userAsked) {
@@ -477,13 +473,15 @@ public class MainActivity extends Activity {
     private void showUpdateBanner(Updater.Release r) {
         release = r;
         updateBanner.removeAllViews();
-        updateBanner.setBackground(Ui.gradient(0xFFFFF4E5, 0xFFFFE8F0, Ui.dp(this, 16)));
         updateBanner.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
-        TextView t = Ui.text(this, "🎉 Versão nova chegou!", 15, 2, Ui.TEXT);
+        Ui.brutal(updateBanner, Ui.YELLOW, 16, 4);
+        bellDot.setVisibility(View.VISIBLE);
+        Anim.popIn(bellDot, 200);
+        TextView t = Ui.text(this, "🎉 Versão nova chegou!", 15, 2, Ui.INK);
         updateBanner.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView go = Ui.text(this, "Atualizar", 14, 2, Color.WHITE);
-        go.setBackground(Ui.round(Ui.PINK, Ui.dp(this, 20)));
-        go.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
+        TextView go = Ui.text(this, "Atualizar", 14, 2, Ui.INK);
+        go.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        Ui.brutal(go, Ui.GREEN_POP, 14, 3);
         go.setClickable(true);
         Anim.press(go);
         go.setOnClickListener(v -> doUpdate());
