@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final int REQ_PHOTO = 1, REQ_ANIM_PHOTO = 2, REQ_CLIP = 3, REQ_EDIT = 4, REQ_WA = 5;
+    private static final int REQ_PHOTO = 1, REQ_CLIP = 3, REQ_EDIT = 4, REQ_WA = 5;
     static boolean checkedUpdate = false;
 
     private StickerStore.Kind tab = StickerStore.Kind.STATIC;
@@ -97,8 +97,8 @@ public class MainActivity extends Activity {
         LinearLayout cards = Ui.row(this);
         View c1 = card(R.drawable.ic_image_outline, "Figurinha", "De uma foto ou galeria", 0xFF86E89F, 0xFFB9F3CB);
         c1.setOnClickListener(v -> pick("image/*", REQ_PHOTO));
-        View c2 = card(R.drawable.ic_sparkle, "Animada", "Foto, vídeo ou GIF", 0xFFC7A4FF, 0xFFFF8FCB);
-        c2.setOnClickListener(v -> chooseAnimated());
+        View c2 = card(R.drawable.ic_movie, "Animada", "De um vídeo ou GIF", 0xFFC7A4FF, 0xFFFF8FCB);
+        c2.setOnClickListener(v -> pickClip());
         Ui.addWeighted(cards, c1, 12);
         Ui.addWeighted(cards, c2, 0);
         page.addView(cards, Ui.margins(Ui.matchWrap(), this, 16, 14, 16, 0));
@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
     }
 
     private void createForTab() {
-        if (tab == StickerStore.Kind.STATIC) pick("image/*", REQ_PHOTO); else chooseAnimated();
+        if (tab == StickerStore.Kind.STATIC) pick("image/*", REQ_PHOTO); else pickClip();
     }
 
     private View card(int icon, String title, String subtitle, int c1, int c2) {
@@ -350,20 +350,7 @@ public class MainActivity extends Activity {
 
     // ---------- criar ----------
 
-    private void chooseAnimated() {
-        LinearLayout l = Ui.column(this);
-        l.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 12));
-        l.addView(Ui.text(this, "Figurinha animada de...", 19, 2, Ui.INK));
-        LinearLayout a = Ui.button(this, R.drawable.ic_image_outline, "Foto com efeito", "pulsar, balançar, girar, dançar...", 0xFFFFB3D9);
-        LinearLayout b = Ui.button(this, R.drawable.ic_movie, "Vídeo ou GIF", "escolha um trecho de até 6 segundos", Ui.YELLOW);
-        l.addView(a, Ui.margins(Ui.matchWrap(), this, 0, 16, 0, 10));
-        l.addView(b, Ui.matchWrap());
-        Anim.rise(a, 80, 16);
-        Anim.rise(b, 160, 16);
-        AlertDialog d = Ui.show(Ui.dialog(this).setView(l));
-        a.setOnClickListener(v -> { d.dismiss(); pick("image/*", REQ_ANIM_PHOTO); });
-        b.setOnClickListener(v -> { d.dismiss(); pick("video/*|image/gif", REQ_CLIP); });
-    }
+    private void pickClip() { pick("video/*|image/gif", REQ_CLIP); }
 
     private void pick(String types, int req) {
         Intent i = new Intent(Intent.ACTION_GET_CONTENT);
@@ -382,11 +369,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == REQ_PHOTO || req == REQ_ANIM_PHOTO || req == REQ_CLIP) {
+        if (req == REQ_PHOTO || req == REQ_CLIP) {
             if (res != RESULT_OK || data == null || data.getData() == null) return;
             Uri uri = data.getData();
-            int mode = req == REQ_PHOTO ? EditorActivity.MODE_STATIC
-                    : req == REQ_ANIM_PHOTO ? EditorActivity.MODE_ANIM_PHOTO : EditorActivity.MODE_ANIM_CLIP;
+            int mode = req == REQ_PHOTO ? EditorActivity.MODE_STATIC : EditorActivity.MODE_ANIM_CLIP;
             Intent e = new Intent(this, EditorActivity.class);
             e.setData(uri);
             e.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

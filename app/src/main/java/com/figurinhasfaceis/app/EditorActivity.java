@@ -34,11 +34,10 @@ import java.util.List;
 
 public class EditorActivity extends Activity {
     static final String EXTRA_MODE = "mode";
-    static final int MODE_STATIC = 0, MODE_ANIM_PHOTO = 1, MODE_ANIM_CLIP = 2;
+    static final int MODE_STATIC = 0, MODE_ANIM_CLIP = 2;
     static final String RESULT_KIND = "kind";
 
-    private static final String T_EFFECT = "Animação", T_CLIP = "Trecho", T_ADJUST = "Ajustar",
-            T_SHAPE = "Formato", T_OUTLINE = "Contorno", T_TEXT = "Texto",
+    private static final String T_CLIP = "Trecho", T_ADJUST = "Ajustar", T_OUTLINE = "Contorno",
             T_BG = "Fundo", T_ERASER = "Borracha";
 
     private static final int[] COLORS = {Color.WHITE, Color.BLACK, 0xFFFFD600, 0xFFFF1744, 0xFFFF4081,
@@ -50,6 +49,15 @@ public class EditorActivity extends Activity {
     private Bitmap original;
     private Clip clip;
     private int clipStart = 0, clipDur = 3000;
+    private float speed = 1f;
+    private boolean bounce = false;
+    private Bitmap[] thumbs;
+    private ClipStrip strip;
+    private TextView clipInfo;
+    private List<Bitmap> clipFrames;
+    private String clipKey = "";
+    private int clipGen = 0;
+    private final java.util.concurrent.ExecutorService clipExec = java.util.concurrent.Executors.newSingleThreadExecutor();
     private float rot = 0;
     private LinearLayout tabs, panel;
     private HorizontalScrollView tabScroll;
@@ -142,8 +150,6 @@ public class EditorActivity extends Activity {
 
         List<String> names = new ArrayList<>();
         List<Integer> icons = new ArrayList<>();
-        if (mode == MODE_ANIM_PHOTO) { names.add(T_EFFECT); icons.add(R.drawable.ic_sparkle); }
-
         if (mode == MODE_ANIM_CLIP) { names.add(T_CLIP); icons.add(R.drawable.ic_movie); }
         names.add(T_ADJUST); icons.add(R.drawable.ic_edit);
         names.add(T_OUTLINE); icons.add(R.drawable.ic_circle);
@@ -181,8 +187,7 @@ public class EditorActivity extends Activity {
                 Style fresh = new Style();
                 st.shape = fresh.shape; st.outline = fresh.outline; st.outlineSize = fresh.outlineSize;
                 st.outlineColor = fresh.outlineColor; st.bg = fresh.bg; st.text = ""; st.textColor = fresh.textColor;
-                st.textTop = false; st.textSize = fresh.textSize; st.speed = 1f;
-                if (mode == MODE_ANIM_PHOTO) st.effect = Effects.PULSE;
+                st.textTop = false; st.textSize = fresh.textSize;
                 if (original != null && mode != MODE_ANIM_CLIP) canvas.src = original.copy(Bitmap.Config.ARGB_8888, true);
                 canvas.clearUndo();
                 StickerMaker.fit(st, canvas.src.getWidth(), canvas.src.getHeight(), 0);
@@ -220,6 +225,7 @@ public class EditorActivity extends Activity {
                     clip = Clip.open(this, uri);
                     clipDur = Math.min(clip.durationMs(), 3000);
                     src = clip.frameAt(0);
+                    canvas.onPlay = f -> { if (strip != null) strip.setPlayhead(f); };
                 } else {
                     src = StickerMaker.load(this, uri);
                 }
@@ -229,9 +235,9 @@ public class EditorActivity extends Activity {
                     original = s.copy(Bitmap.Config.ARGB_8888, true);
                     canvas.src = s;
                     StickerMaker.fit(st, s.getWidth(), s.getHeight(), 0);
-                    if (mode == MODE_ANIM_PHOTO) st.effect = Effects.PULSE;
                     canvas.refresh();
                     showTab(tabViews.get(0).getText().toString());
+                    if (mode == MODE_ANIM_CLIP) { loadClipFrames(); loadThumbs(); }
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -262,7 +268,6 @@ public class EditorActivity extends Activity {
         canvas.invalidate();
         panel.removeAllViews();
         switch (name) {
-            case T_EFFECT: effectPanel(); break;
             case T_CLIP: clipPanel(); break;
             case T_ADJUST: adjustPanel(); break;
             case T_OUTLINE: outlinePanel(); break;
@@ -465,51 +470,106 @@ public class EditorActivity extends Activity {
 
     // ---------- painéis ----------
 
-    private void effectPanel() {
-        label("Escolha como ela vai se mexer:");
-        String[] names = new String[Effects.NAMES.length - 1];
-        System.arraycopy(Effects.NAMES, 1, names, 0, names.length);
-        choiceGrid(names, st.effect - 1, 2, i -> st.effect = i + 1);
-        int v0 = Math.round((st.speed - 0.4f) / 2.1f * 100);
-        TextView val = labelWithValue("Velocidade", pct(v0, 100));
-        slider(100, v0, p -> { st.speed = 0.4f + 2.1f * p / 100f; val.setText(pct(p, 100)); });
+    private int maxDur() {
+        return Math.min(6000, Math.round(10000 * speed / (bounce ? 2 : 1)) / 100 * 100);
     }
 
     private void clipPanel() {
         int total = clip.durationMs();
-        TextView startV = labelWithValue("Começa em", "");
-        SeekBar startSb = slider(Math.max(0, total - 500) / 100, clipStart / 100, p -> { });
-        TextView durV = labelWithValue("Duração", "");
-        SeekBar durSb = slider(50, (clipDur - 1000) / 100, p -> { });
-        note("Dica: até 5 segundos fica com melhor qualidade.");
-        Runnable upd = () -> {
-            clipDur = Math.min(clipDur, Math.max(500, total - clipStart));
-            startV.setText(fmt(clipStart));
-            durV.setText(fmt(clipDur));
+        clipInfo = labelWithValue("✂️ Escolha o trecho", "");
+        strip = new ClipStrip(this);
+        strip.thumbs = thumbs;
+        strip.set(total, clipStart, clipDur, maxDur());
+        strip.listener = new ClipStrip.Listener() {
+            public void changing(int st0, int d) { clipStart = st0; clipDur = d; updClipInfo(); }
+            public void changed(int st0, int d) { clipStart = st0; clipDur = d; updClipInfo(); loadClipFrames(); }
         };
-        upd.run();
-        startSb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean u) { clipStart = p * 100; upd.run(); }
-            public void onStartTrackingTouch(SeekBar s) { }
-            public void onStopTrackingTouch(SeekBar s) { loadClipFrame(); }
+        panel.addView(strip, Ui.matchWrap());
+        note("Arraste as alças amarelas pra cortar e o meio pra mudar de lugar.");
+        updClipInfo();
+        label("Velocidade");
+        float[] sp = {0.5f, 1f, 2f};
+        segmented(new String[]{"🐢 Devagar", "Normal", "🐇 Rápido"}, speed == 0.5f ? 0 : speed == 2f ? 2 : 1, i -> {
+            speed = sp[i];
+            canvas.frameMs = Math.round(100 / speed);
+            limitDur();
         });
-        durSb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean u) { clipDur = 1000 + p * 100; upd.run(); }
-            public void onStartTrackingTouch(SeekBar s) { }
-            public void onStopTrackingTouch(SeekBar s) { }
+        label("Repetição");
+        segmented(new String[]{"➡️ Normal", "🔁 Vai e volta"}, bounce ? 1 : 0, i -> {
+            bounce = i == 1;
+            canvas.bounce = bounce;
+            limitDur();
         });
+    }
+
+    /** Figurinha animada do WhatsApp tem no máximo 10 s. */
+    private void limitDur() {
+        int mx = maxDur();
+        if (strip != null) strip.max = mx;
+        if (clipDur > mx) {
+            clipDur = mx;
+            if (strip != null) strip.set(clip.durationMs(), clipStart, clipDur, mx);
+            updClipInfo();
+            loadClipFrames();
+        }
+    }
+
+    private void updClipInfo() {
+        if (clipInfo != null) clipInfo.setText(fmt(clipDur));
     }
 
     private static String fmt(int ms) {
         return String.format(java.util.Locale.US, "%.1f s", ms / 1000f).replace('.', ',');
     }
 
-    private void loadClipFrame() {
-        int at = clipStart;
-        new Thread(() -> {
-            Bitmap f = clip.frameAt(at);
-            runOnUiThread(() -> { canvas.src = f; canvas.refresh(); });
-        }).start();
+    private static String key(int start, int dur) { return start + ":" + dur; }
+
+    private List<Bitmap> extract(int start, int dur) {
+        List<Bitmap> l = new ArrayList<>();
+        int n = Math.max(2, dur / 100);
+        for (int i = 0; i < n; i++) l.add(clip.frameAt(start + i * 100));
+        return l;
+    }
+
+    /** Lê os quadros do trecho e deixa tocando na prévia. */
+    private void loadClipFrames() {
+        int g = ++clipGen, s0 = clipStart, d = clipDur;
+        clipExec.execute(() -> {
+            if (g != clipGen) return;
+            Bitmap first = clip.frameAt(s0);
+            runOnUiThread(() -> { if (g == clipGen) { canvas.frames = null; canvas.src = first; canvas.refresh(); } });
+            List<Bitmap> l = new ArrayList<>();
+            int n = Math.max(2, d / 100);
+            for (int i = 0; i < n; i++) {
+                if (g != clipGen) return;
+                l.add(i == 0 ? first : clip.frameAt(s0 + i * 100));
+            }
+            runOnUiThread(() -> {
+                if (g != clipGen) return;
+                clipFrames = l;
+                clipKey = key(s0, d);
+                canvas.frames = l;
+                canvas.frameMs = Math.round(100 / speed);
+                canvas.bounce = bounce;
+                canvas.refresh();
+            });
+        });
+    }
+
+    private void loadThumbs() {
+        clipExec.execute(() -> {
+            int total = clip.durationMs(), n = 8;
+            Bitmap[] t = new Bitmap[n];
+            for (int i = 0; i < n; i++) {
+                Bitmap f = clip.frameAt(Math.round(total * (i + 0.5f) / n));
+                float k = 120f / Math.max(f.getWidth(), f.getHeight());
+                t[i] = Bitmap.createScaledBitmap(f, Math.max(1, Math.round(f.getWidth() * k)), Math.max(1, Math.round(f.getHeight() * k)), true);
+            }
+            runOnUiThread(() -> {
+                thumbs = t;
+                if (strip != null) { strip.thumbs = t; strip.invalidate(); }
+            });
+        });
     }
 
     private void adjustPanel() {
@@ -565,27 +625,16 @@ public class EditorActivity extends Activity {
                 } else {
                     kind = StickerStore.Kind.ANIMATED;
                     List<Bitmap> frames = new ArrayList<>();
-                    int frameMs;
-                    if (mode == MODE_ANIM_PHOTO) {
-                        Bitmap s = StickerMaker.compose(src, st);
-                        Matrix fx = new Matrix();
-                        Paint pt = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-                        for (int i = 0; i < Effects.FRAMES; i++) {
-                            Bitmap f = Bitmap.createBitmap(StickerMaker.SIZE, StickerMaker.SIZE, Bitmap.Config.ARGB_8888);
-                            Effects.apply(st.effect, i / (float) Effects.FRAMES, fx, pt);
-                            new Canvas(f).drawBitmap(s, fx, pt);
-                            frames.add(f);
-                        }
-                        frameMs = Effects.loopMs(st.speed) / Effects.FRAMES;
-                    } else {
-                        frameMs = 100;
-                        int n = Math.max(2, clipDur / frameMs);
-                        for (int i = 0; i < n; i++) {
-                            frames.add(StickerMaker.compose(clip.frameAt(clipStart + i * frameMs), st));
-                            int pc = i * 100 / n;
-                            runOnUiThread(() -> wait.set("Lendo o vídeo... " + pc + "%"));
-                        }
+                    int s0 = clipStart, d = clipDur;
+                    List<Bitmap> raw = clipKey.equals(key(s0, d)) && clipFrames != null ? clipFrames
+                            : clipExec.submit(() -> extract(s0, d)).get();
+                    for (int i = 0; i < raw.size(); i++) {
+                        frames.add(StickerMaker.compose(raw.get(i), st));
+                        int pc = i * 100 / raw.size();
+                        runOnUiThread(() -> wait.set("Montando os quadros... " + pc + "%"));
                     }
+                    if (bounce) for (int i = frames.size() - 2; i > 0; i--) frames.add(frames.get(i));
+                    int frameMs = Math.round(100 / speed);
                     data = StickerMaker.animatedWebp(frames, frameMs,
                             pc -> runOnUiThread(() -> wait.set("Criando a animação... " + pc + "%")));
                 }
@@ -617,6 +666,8 @@ public class EditorActivity extends Activity {
 
     @Override protected void onDestroy() {
         super.onDestroy();
-        if (clip != null) clip.release();
+        clipGen++;
+        if (clip != null) { Clip c = clip; clipExec.execute(c::release); }
+        clipExec.shutdown();
     }
 }

@@ -29,6 +29,12 @@ class StickerCanvasView extends View {
     Listener listener;
     boolean grid = false;     // true: papel quadriculado; false: xadrez (transparência)
     private final Paint gridPaint = new Paint();
+    // vídeo: quadros que ficam tocando em loop
+    java.util.List<Bitmap> frames;
+    int frameMs = 100;
+    boolean bounce = false;
+    java.util.function.Consumer<Float> onPlay;
+    private int shown = -1;
 
     private final Bitmap out = Bitmap.createBitmap(StickerMaker.SIZE, StickerMaker.SIZE, Bitmap.Config.ARGB_8888);
     private boolean dirty = true;
@@ -89,6 +95,18 @@ class StickerCanvasView extends View {
             c.drawRoundRect(new RectF(0, 0, vs, vs), r, r, checker);
         }
         if (src == null || st == null) return;
+        if (frames != null && frames.size() > 1) {
+            int n = frames.size(), seq = bounce && n > 2 ? 2 * n - 2 : n;
+            int i = (int) ((SystemClock.uptimeMillis() / Math.max(10, frameMs)) % seq);
+            if (i >= n) i = seq - i;
+            if (i != shown || frames.get(i) != src) {
+                shown = i;
+                src = frames.get(i);
+                dirty = true;
+                if (onPlay != null) onPlay.accept(i / (float) (n - 1));
+            }
+            postInvalidateOnAnimation();
+        }
         if (dirty) {
             StickerMaker.compose(src, st, out);
             dirty = false;
@@ -96,16 +114,8 @@ class StickerCanvasView extends View {
         float k = vs / StickerMaker.SIZE;
         c.save();
         c.scale(k, k);
-        if (st.effect != Effects.NONE) {
-            int loop = Effects.loopMs(st.speed);
-            float t = (SystemClock.uptimeMillis() % loop) / (float) loop;
-            Effects.apply(st.effect, t, fx, bmp);
-            c.drawBitmap(out, fx, bmp);
-            postInvalidateOnAnimation();
-        } else {
-            bmp.setAlpha(255);
-            c.drawBitmap(out, 0, 0, bmp);
-        }
+        bmp.setAlpha(255);
+        c.drawBitmap(out, 0, 0, bmp);
         c.restore();
         float m = StickerMaker.MARGIN * k;
         c.drawRoundRect(new RectF(m, m, vs - m, vs - m), r * 0.6f, r * 0.6f, frame);

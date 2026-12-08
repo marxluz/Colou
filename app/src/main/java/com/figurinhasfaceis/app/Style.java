@@ -17,6 +17,4 @@ class Style {
     int textColor = Color.WHITE;
     boolean textTop = false;
     int textSize = 70;
-    int effect = Effects.NONE;
-    float speed = 1f;
 }

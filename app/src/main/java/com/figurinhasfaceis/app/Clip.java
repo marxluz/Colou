@@ -19,7 +19,10 @@ abstract class Clip {
     abstract Bitmap frameAt(int ms);
     void release() { }
 
+    static Clip testClip; // só para testes
+
     static Clip open(Context c, Uri uri) throws IOException {
+        if (testClip != null) return testClip;
         String type = c.getContentResolver().getType(uri);
         if (type != null && type.contains("gif")) return new Gif(c, uri);
         try {

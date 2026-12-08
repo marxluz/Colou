@@ -87,13 +87,30 @@ public class ScreensTest {
         MainActivity.checkedUpdate = true;
         Activity main = Robolectric.buildActivity(MainActivity.class).setup().get();
         File photo = testPhoto(main);
-        for (int mode : new int[]{EditorActivity.MODE_STATIC, EditorActivity.MODE_ANIM_PHOTO}) {
+        Clip.testClip = new Clip() {
+            { width = 480; height = 360; }
+            int durationMs() { return 8000; }
+            android.graphics.Bitmap frameAt(int ms) {
+                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas c = new android.graphics.Canvas(b);
+                c.drawColor(android.graphics.Color.HSVToColor(new float[]{(ms / 25f) % 360, 0.5f, 1f}));
+                android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                p.setColor(0xFF141414);
+                c.drawCircle(80 + (ms / 20f) % 320, 180 + 60 * (float) Math.sin(ms / 300.0), 60, p);
+                return b;
+            }
+        };
+        for (int mode : new int[]{EditorActivity.MODE_STATIC, EditorActivity.MODE_ANIM_CLIP}) {
             Intent i = new Intent(main, EditorActivity.class).setData(Uri.fromFile(photo)).putExtra(EditorActivity.EXTRA_MODE, mode);
             ActivityController<EditorActivity> c = Robolectric.buildActivity(EditorActivity.class, i).setup();
             EditorActivity e = c.get();
             waitIdle();
             String pre = mode == 0 ? "2_editor_" : "3_animada_";
+            if (mode != 0) for (int k = 0; k < 60; k++) { Thread.sleep(30); ShadowLooper.idleMainLooper(); }
             shot(e, pre + "a");
+            if (mode != 0) {
+                click(e, "🔁 Vai e volta"); click(e, "🐢 Devagar"); waitIdle(); shot(e, pre + "b_opcoes");
+            }
             if (mode == 0) {
                 click(e, "Contorno"); waitIdle(); shot(e, pre + "c_contorno");
                 click(e, "Fundo"); waitIdle(); shot(e, pre + "d_fundo");
